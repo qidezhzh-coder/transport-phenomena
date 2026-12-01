@@ -179,3 +179,9 @@ cython_debug/
 #  refer to https://docs.cursor.com/context/ignore-files
 .cursorignore
 .cursorindexingignore
+# Lab videos are too large for the repository (Guide 2: do not include large videos)
+*.mov
+*.MOV
+*.mp4
+*.MP4
+.DS_Store

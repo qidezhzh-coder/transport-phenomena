@@ -1,0 +1,491 @@
+================================================================
+FULL AI PROMPT HISTORY — LABORATORY 1: STOKES DRAG, RISING BUBBLES
+Transport Phenomena in Biomedical Engineering (C2.257.15547)
+Qide Zhengzhao, Laura López del Águila
+================================================================
+
+FORMAT
+------
+Prompts are listed in chronological order, including the attempts that
+failed and the corrections that followed, as required by Guide 2 §2.
+Each new request states the six elements of Guide 2 §1 — Objective,
+Input, Method, Output, Constraints, Verification. Corrections follow
+Rule 2 and state what actually happened before asking for a focused
+fix. Entries marked [FAILED] did not produce a usable result and are
+kept because the correction that followed depends on them.
+
+NOTE ON THIS FILE
+-----------------
+This history is a reconstruction. The prompts were not saved verbatim
+while the code was being written, so the wording below is approximate;
+the sequence, the content and the failures are not — they are rebuilt
+from the development history of the two programs and from the errors
+that were actually hit.
+
+ONE PROGRAM IS SUBMITTED
+------------------------
+  rising_bubbles_v3.py        one file, two routes (Stokes / water)
+
+It was developed as two files, rising_bubbles_v2.py for glycerol and
+oil and rising_bubbles_v2_water.py for water, the second importing the
+first. Prompt 31 merged them into one, because only a single file can
+be submitted.
+
+The water file existed because the Stokes route cannot work in water. Substituting
+the Stokes velocity into Re = rho·v·2R/mu eliminates the velocity and
+leaves a condition on the bubble alone, R < (9·mu²/4·rho²·g)^(1/3),
+which for water is about 0.06 mm — a bubble 0.12 mm across, neither
+producible with a syringe nor resolvable on the video. Prompt 21 is
+where this was accepted and a second program was requested; prompt 31
+folded it back in as a second route of the same file.
+
+
+================================================================
+PHASE 1 — SIMPLEST WORKING VERSION (Rule 1)
+================================================================
+
+--- Prompt 1 ---
+Objective:    Record the position of a rising air bubble against time
+              from a phone video, as the first step towards a viscosity.
+Input:        One .mov file of a bubble rising in glycerol in a
+              graduated cylinder, 60 fps, 2160x3840 px.
+Method:       No automatic tracking. Show one frame every N frames and
+              let me click the bubble centre; store frame number and
+              pixel coordinates.
+Output:       A CSV with frame, time and pixel coordinates.
+Constraints:  Short and readable, OpenCV + matplotlib + numpy only.
+Verification: On a frame where I can see the bubble clearly, the
+              coordinate printed must match where I clicked.
+
+--- Prompt 2 ---
+Objective:    Convert pixels to centimetres.
+Input:        The same video; a known length visible in the same plane
+              as the bubble.
+Method:       Before the clicking, show the first frame, let me click
+              the two ends of that length, ask me for its real value in
+              cm, and compute s = L_cm / d_pixels. Save the factor to a
+              file so it can be reused for the same video, with the
+              option to recalibrate.
+Output:       The scale in cm/pixel with its uncertainty, propagated
+              from my clicking error and from the uncertainty of the
+              length I type.
+Constraints:  The calibration must live inside the program, not in a
+              spreadsheet.
+Verification: 5 cm over 250 pixels must give s = 0.020 cm/pixel, and a
+              100-pixel displacement must come out as 2 cm.
+
+--- Prompt 3 ---
+Objective:    Make the clicking accurate enough to be worth doing.
+Method:       Mouse-wheel zoom centred on the pointer in every clicking
+              window; keep the zoom from one frame to the next; keys to
+              skip a frame, undo the last click and finish early.
+Constraints:  Do not use the matplotlib toolbar magnifier, it swallows
+              the click.
+Verification: Zoom in hard on one frame, click the same feature twice,
+              and check the two coordinates agree to about a pixel.
+
+--- Prompt 4 ---
+Objective:    Position and velocity against time, and a terminal
+              velocity.
+Input:        The clicked points and the calibration factor.
+Method:       Convert to centimetres and height risen, differentiate for
+              velocity, fit a straight line to the height.
+Output:       Two labelled plots with units and titles, a CSV, and the
+              slope as the terminal velocity.
+Constraints:  Axes labelled with units; save the figures as PNG.
+Verification: An object travelling 4 cm in 2 s must give 2 cm/s.
+
+--- Prompt 5 ---
+Objective:    Never lose the clicking.
+Method:       Write the clicked points to disk immediately after the
+              clicking ends, before any analysis runs.
+Verification: Interrupt the program after the clicking and confirm the
+              CSV is already complete on disk.
+
+
+================================================================
+PHASE 2 — THINGS THAT WERE WRONG (Rule 3)
+================================================================
+
+--- Prompt 6 --- [correction]
+What happened: the velocities disagree with a hand calculation from the
+same frames. The phone appears to record a variable frame rate, so
+frame number / nominal fps is not the real time.
+Focused correction: read the true timestamp of every frame instead of
+computing it from the nominal rate, and print how much the nominal rate
+would have distorted the time steps and the velocities.
+Verification: on our water video the program must report the distortion
+explicitly — it reported up to 15 %, which is far larger than any other
+error in the experiment.
+
+--- Prompt 7 --- [correction]
+What happened: the program crashes near the end of a trimmed video; the
+file claims more frames than can actually be read.
+Focused correction: find the real last readable frame before starting,
+using as few seek operations as possible because seeking is slow.
+Verification: a synthetic capture that stops being readable at a known
+frame must be located exactly, in a bounded number of probes.
+
+--- Prompt 8 --- [correction]
+What happened: fitting the whole trajectory gives a terminal velocity
+that is clearly too low. The bubble accelerates at the start and stops
+at the surface, so only the middle is at constant speed.
+Focused correction: find the longest genuinely straight stretch
+automatically, by fitting height against time and requiring the
+curvature to be insignificant against its own uncertainty. Do not
+invent a plateau on data that is curved everywhere — say so and let me
+pick the ends by hand instead. Report what fitting the whole record
+would have given.
+Verification: on a synthetic trajectory that accelerates, holds exactly
+2.5 cm/s between 2 s and 6 s, then accelerates again, the finder must
+recover 2.5 cm/s and must find no plateau at all in a purely curved
+trajectory.
+
+--- Prompt 9 ---
+Objective:    The bubble radius, which Stokes' law needs squared.
+Method:       Let me click the two opposite horizontal edges of the
+              bubble in a few frames and average the diameters.
+Output:       Mean radius in mm and m with its uncertainty, plus a
+              figure showing where I clicked.
+Verification: the diameter in pixels times the calibration factor must
+              equal the diameter printed in cm.
+
+--- Prompt 10 ---
+Objective:    Densities from our own weighings, not from tables.
+Input:        Five weighings of the empty syringe and five or six of
+              each liquid, balance resolution 0.01 g, nominal volume
+              2 mL with half a division of 0.2 mL as its uncertainty.
+Method:       rho = (m_full − m_empty)/V, computed inside the program
+              from the raw readings so the report can show where every
+              number comes from. Each mass is the mean of its
+              repetitions, its uncertainty combining the scatter of
+              those repetitions with the balance resolution.
+Output:       A printed table of m_full, delta_m and rho with
+              uncertainties.
+Verification: recompute one density by hand from the listed weighings
+              and compare.
+
+--- Prompt 11 ---
+Objective:    Propagate everything into the viscosity and say what
+              limits it.
+Method:       Combine relative uncertainties in quadrature and print the
+              share of the final variance carried by each measurement.
+Constraints:  The radius must enter twice, because mu goes as R²; the
+              calibration must enter exactly once, not twice and not
+              zero times.
+Verification: with every other uncertainty switched off, a 3 % error in
+              the scale must give 3 % in mu, a 3 % error in the radius
+              must give 6 %, and the two together must give their
+              quadrature sum. The shares must add to 1.
+
+--- Prompt 12 ---
+Objective:    A test I can run before trusting any result (Rule 3).
+Method:       Add a --selftest option checking the program against cases
+              whose answer is known independently: a constant-velocity
+              trajectory, the same one sampled with uneven time steps, a
+              trajectory with a known plateau, a curved one with none, a
+              truncated video, the densities, and the propagation above.
+Output:       One ok/FAILED line per check and a final PASS or FAIL.
+Verification: the test must fail if I deliberately break a formula.
+
+
+================================================================
+PHASE 3 — CHECKING THE FIRST RESULTS AGAINST REALITY
+================================================================
+
+--- Prompt 13 --- [correction]
+What happened: all three densities come out about 5.5 % above their
+tabulated values, by the same factor. A mass error would affect each
+liquid differently, so a common factor points at the volume: a
+syringe's graduations begin above the cone, so the liquid filling the
+nozzle is never counted, and that error is systematic rather than
+random.
+Focused correction: calibrate the volume gravimetrically from the water
+weighing, V = delta_m / rho_water(T), with a proper correlation for the
+density of water, instead of trusting the 2 mL mark. State in the
+output that water then becomes the standard rather than a measurement.
+Keep the old behaviour behind a flag so both can be quoted in the
+report.
+Verification: with the corrected volume, glycerol must read close to
+1261 kg/m³ and oil close to 915–925, without either having been used to
+obtain the volume. It gave 1262.3 and 930.6, against 1332 and 982
+before. The calibrated volume came out 2.1104 ± 0.0171 mL against the
+2.00 mL mark, +5.5 %.
+
+--- Prompt 14 --- [correction]
+What happened: the self-test prints "water is 1.0 standard deviations
+from the textbook 998" and passes, but only because its uncertainty had
+been inflated to 5 % by the nominal volume. The check was passing on
+tolerance, not on accuracy.
+Focused correction: now that water is the volume reference, drop that
+check and compare oil and glycerol against tables instead, saying
+explicitly that water reproduces its tabulated value by construction.
+
+--- Prompt 15 --- [correction]
+What happened: the three radius readings for one run were 1.32, 2.55
+and 2.19 mm — a factor 1.9 apart. A bubble cannot change size like
+that; over 20 cm of liquid the hydrostatic expansion is a few tenths of
+a per cent.
+Focused correction: the velocity itself says what the radius should be,
+since v goes as R² in Stokes flow. Compare each reading against the
+velocity record through that relation and flag anything more than 15 %
+away as a mis-clicked edge. Also take six readings instead of three,
+and restrict them to the constant-speed stretch the velocity was fitted
+on — two of the three above were taken outside it, where the bubble was
+still accelerating, so their size does not belong with the fitted
+velocity.
+Verification: on readings of equal size at constant speed nothing must
+be flagged; with one edge deliberately mis-clicked 40 % short, that one
+must be flagged; and on an accelerating stretch a radius that really
+does grow as the square root of the velocity must NOT be flagged.
+
+--- Prompt 16 --- [correction]
+What happened: the figure of the radius measurements shows the whole
+2160x3840 frame, where the bubble is about 35 pixels across and the two
+red crosses overlap into a single dot. It is impossible to check from
+the figure whether the clicks were right.
+Focused correction: crop each panel around the two clicks.
+
+--- Prompt 17 ---
+Objective:    Know before clicking whether a video can give a viscosity
+              at all.
+Method:       Eliminate the velocity from the Reynolds number using the
+              Stokes result, leaving R < (9·mu²/4·rho²·g)^(1/3), and
+              evaluate it with the tabulated viscosity of the liquid.
+Output:       Printed before the clicking starts: the largest bubble
+              radius that keeps Re below 1 in this liquid, the velocity
+              such a bubble would have, how many pixels across it would
+              be at the current scale, and a warning if no bubble I can
+              make would qualify.
+Verification: it must give about 4.2 mm for glycerol, 1.0 mm for oil
+              and 0.06 mm for water.
+
+--- Prompt 18 ---
+Objective:    Handle the oil run, which comes out at Re = 1.6, where
+              Stokes is no longer exact.
+Method:       Add the Oseen correction, C_D = (24/Re)(1 + 3Re/16). Since
+              Re itself contains mu, do not iterate: solve the force
+              balance in closed form.
+Output:       The Stokes and the Oseen viscosity side by side, with a
+              verdict on the flow regime. Refuse to present a Stokes
+              viscosity as valid when Re is far above 1.
+Verification: the closed form must satisfy the implicit equation it came
+              from, mu_Stokes = mu_Oseen·(1 + 3·Re_Oseen/16); the
+              correction must vanish in creeping flow; and the result
+              must be refused outright at Re = 18.
+
+--- Prompt 19 ---
+Objective:    Tell me how precisely the radius can be measured at all,
+              before I waste time clicking.
+Method:       mu goes as R², so sigma_mu/mu = 2·sigma_R/R, and averaging
+              N frames divides the scatter by sqrt(N). From the click
+              error and the scale, compute how many pixels across the
+              bubble must be for a target precision.
+Output:       Printed before clicking, and afterwards a statement of
+              what was actually achieved and whether more readings or a
+              closer video would be needed.
+Verification: the required diameter must halve when the number of
+              readings is multiplied by four.
+
+--- Prompt 20 --- [correction]
+What happened: the advice at the end printed "Film it roughly 1.0 times
+closer (scale 0.007016 instead of 0.007033)" and "the bubble averaged
+38 px across; it needs about 38 px", which is nonsense at the boundary.
+Focused correction: work out how many more readings would close the gap
+first, since re-clicking is cheaper than re-filming, and only advise
+refilming when averaging cannot get there.
+
+
+================================================================
+PHASE 4 — THE SECOND PROGRAM, FOR WATER
+================================================================
+
+--- Prompt 21 ---
+Objective:    Analyse the water video, which the first program cannot
+              handle. At Re of several hundred the viscosity it returns
+              is meaningless (24 mPa·s against a tabulated 0.955), and
+              the bubble crosses the frame in 1.5 s, so a frame step of
+              10 leaves ten points — too few for the plateau finder and
+              too few to see anything.
+Input:        water_cutted_1.mov, and the density already measured.
+Method:       A second program, rising_bubbles_v2_water.py, which
+              IMPORTS rising_bubbles_v2.py rather than copying it, so a
+              fix in one is a fix in both. Drop the frame step to 2.
+              Replace the viscosity with what water allows:
+                - the drag coefficient straight from the force balance,
+                  C_D = (4/3)·g·D·(rho − rho_g)/(rho·v_t²), which
+                  assumes no drag law at all;
+                - a comparison with a rigid sphere at the same Re, via
+                  the Schiller–Naumann correlation;
+                - the groups Re, Eotvos, Weber and Morton, using the
+                  tabulated viscosity and surface tension of water, and
+                  which region of the Grace diagram they fall in;
+                - the sideways path, since a bubble this size in water
+                  zigzags instead of rising straight.
+Output:       All of the above printed and saved as JSON, plus a plot of
+              the path.
+Constraints:  Explain in the header why the first program cannot be used
+              here.
+Verification: C_D must invert the force balance exactly for a bubble
+              whose C_D is chosen in advance; Schiller–Naumann must
+              reduce to 24/Re in creeping flow; the Morton number of
+              water must come out near 2.5e-11, which appears on every
+              published Grace diagram.
+
+--- Prompt 22 --- [FAILED]
+Objective:    Avoid clicking about fifty frames by hand.
+Method:       Before writing anything, test on my actual video whether
+              the bubble can be detected automatically — try background
+              subtraction with a median background, and template
+              correlation seeded from the first frame. Tell me honestly
+              whether they work rather than writing a tracker that does
+              not.
+Result:       Both failed. Background subtraction returned about 300
+              candidate blobs per frame and the largest was a region of
+              the cylinder wall; at the clicked bubble position the
+              difference from the background was 0.9 out of 255.
+              Template correlation locked onto the static background and
+              reported the bubble moving at 0.06 px/frame when it really
+              moves 32. The bubble is backlit and nearly transparent, so
+              the clicking stayed manual and the frame step was lowered
+              instead.
+
+--- Prompt 23 --- [correction]
+What happened: the path analysis reports a zigzag even on a straight
+path, because it counts every zero crossing of a signal that contains
+my own clicking error, giving a wavelength set by the sampling rate
+rather than by the bubble.
+Focused correction: use the click uncertainty converted to centimetres
+to decide first whether any oscillation is significant at all, and only
+then count crossings, with a threshold so that noise around the centre
+line cannot manufacture them.
+Verification: pure noise on a straight path must be reported as
+straight with no wavelength, while a real zigzag buried in the same
+noise must still be recovered with the right wavelength.
+
+--- Prompt 24 ---
+Objective:    A self-test for the water program too.
+Method:       Check the tabulated viscosity and surface tension of water
+              against handbook values at several temperatures, that
+              Schiller–Naumann reduces to 24/Re in creeping flow, that
+              C_D inverts the force balance, that the density nearly
+              cancels out of C_D, the noise/zigzag pair above, and the
+              measured bubble end to end.
+Verification: mu must be 1.0016 mPa·s at 20 °C and sigma 0.0728 N/m; a
+              10 % error in the density must move C_D by about one part
+              in a thousand.
+
+
+================================================================
+PHASE 5 — BUGS FOUND WHILE RUNNING IT FOR REAL
+================================================================
+
+--- Prompt 25 --- [correction]
+What happened: after all the clicking was done, the program crashed on
+the very last step with "TypeError: Object of type bool is not JSON
+serializable", and the results were lost. matplotlib's ginput returns
+numpy floats, so comparisons made on them return numpy.bool_, which the
+JSON encoder refuses — numpy.float64 inherits from float and passes,
+but numpy.bool_ does not inherit from bool.
+Focused correction: cast to Python types at the source, add an encoder
+as a safety net for the other numpy scalars, and add a test that builds
+the saved structures from numpy inputs so this cannot come back.
+
+--- Prompt 26 --- [correction]
+What happened: that crash cost all six radius measurements and would
+have cost the whole trajectory too.
+Focused correction: offer to reuse the clicks already saved for a video
+instead of clicking again, and write the radius measurements to their
+own file the moment they are measured, before anything else can fail.
+Verification: reload the saved clicks for all three videos and confirm
+the right number of points comes back.
+
+--- Prompt 27 --- [correction]
+What happened: the coherence filter rejected the radius measured at the
+last frame of the plateau, claiming the diameter was 30 % too large.
+The reading was fine; the prediction was wrong. The click-to-click
+velocity at that frame reaches forward into the next one, where the
+bubble has already stopped at the surface, so it had collapsed from 4.4
+to 2.1 cm/s.
+Focused correction: inside the fitted plateau, compare against the
+fitted constant velocity instead of the point-to-point one — the
+stretch was chosen precisely because the speed is constant there.
+Verification: a regression test with exactly this situation, where the
+reading must survive with the fitted velocity and must be wrongly
+rejected without it.
+
+--- Prompt 28 ---
+Objective:    Make the radius measurement auditable afterwards.
+Method:       Store the coordinates of both clicks, not only the
+              diameter, and warn me if the two are far from level.
+Verification: two points on a circle separated by h vertically and d
+              horizontally lie on a diameter of sqrt(d² + h²), so the
+              warning must state how much the horizontal span
+              understates the true diameter — about 3 % for 10 px of
+              slope on a 40 px bubble.
+
+
+================================================================
+PHASE 6 — VERIFICATION AND THE REPORT (Guide 2 §5)
+================================================================
+
+--- Prompt 29 ---
+Objective:    Check at least one calculation independently of the code.
+Method:       Recompute by hand, from the printed radius, velocity and
+              density: the Stokes viscosity, the Reynolds number and the
+              drag coefficient, and compare with what the program saved.
+Result:       All agreed. One useful identity came out of it: once the
+              Stokes viscosity is substituted, Re = 9·v²/(g·R) up to the
+              gas density, so the Reynolds number the program prints is
+              purely kinematic and tests the velocity and the radius
+              rather than the liquid.
+
+--- Prompt 30 ---
+Objective:    The laboratory report.
+Input:        The lab script, the example reports from previous years,
+              and the JSON files the two programs saved.
+Method:       Follow the same structure within the two-page limit, using
+              only numbers the programs actually produced.
+Output:       Abstract, position-versus-time plots, the table of
+              density, radius, terminal velocity and viscosity, the
+              uncertainty analysis, the discussion of deviations from
+              theoretical values, and conclusions, all with units and
+              uncertainties.
+Constraints:  Invent nothing; ask instead.
+Result:       It asked back which of several saved runs to use for oil
+              and for glycerol, which oil it was, and whether the
+              laboratory temperature had been recorded. The oil was not
+              identified, so the report compares it against the
+              generic 50–85 mPa·s range for edible oils; the temperature
+              was not recorded, so 22 °C is stated as an assumption and
+              named as the largest uncompensated systematic.
+
+--- Prompt 31 ---
+Objective:    One file instead of two, because only a single Python
+              file can be submitted.
+Input:        rising_bubbles_v2.py and rising_bubbles_v2_water.py, the
+              second already importing the first.
+Method:       Merge them. On starting, ask which liquid is being
+              analysed — glycerol, oil or water — and take the Stokes
+              route or the drag-coefficient route accordingly. Most of
+              the code is common to both, so write it once: calibration,
+              timestamps, the constant-speed finder and the radius
+              measurement are shared, and only the final analysis
+              differs. Water also needs its own frame step and plateau
+              size, so swap those in when water is chosen. Offer the
+              liquid suggested by the file name as the default, and warn
+              if the choice disagrees with the name.
+Output:       rising_bubbles_v3.py, with a single --selftest that runs
+              both sets of checks.
+Constraints:  Do not copy code into two places; the shared part must
+              exist once.
+Verification: all the checks of both programs must still pass in the
+              merged file, and running both routes on the videos already
+              analysed must reproduce the numbers the separate programs
+              saved — oil 64.229 +/- 7.752 mPa.s by Stokes and 44.875
+              +/- 6.324 by Oseen, water C_D = 0.984 +/- 0.087 — rather
+              than numbers that are merely plausible.
+
+================================================================
+END OF PROMPT HISTORY
+================================================================

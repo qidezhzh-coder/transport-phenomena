@@ -1,0 +1,7 @@
+# Laboratory 1 - Stokes drag, rising bubbles
+# Python 3.10 or newer (f-strings with =, PEP 604 unions, dict[str, dict]).
+# Developed and run on Python 3.14.
+
+opencv-python>=4.8
+numpy>=1.24
+matplotlib>=3.7

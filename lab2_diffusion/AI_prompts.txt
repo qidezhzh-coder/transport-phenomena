@@ -1,0 +1,365 @@
+================================================================
+FULL AI PROMPT HISTORY — LABORATORY 2: DIFFUSION, INK IN WATER
+Transport Phenomena in Biomedical Engineering (C2.257.15547)
+Qide Zhengzhao, Laura López del Águila
+================================================================
+
+FORMAT
+------
+Prompts are listed in chronological order, including the attempts that
+failed and the corrections that followed, as required by Guide 2 §2.
+Each new request states the six elements of Guide 2 §1 — Objective,
+Input, Method, Output, Constraints, Verification. Corrections follow
+Rule 2 and state what actually happened before asking for a focused
+fix. Entries marked [FAILED] did not produce a usable result and are
+kept because the correction that followed depends on them.
+
+NOTE ON THIS FILE
+-----------------
+This history is a reconstruction. The prompts were not saved verbatim
+while the code was being written, so the wording below is approximate;
+the sequence and the content are rebuilt from the program, from its
+built-in checks and from the output files that were saved at each
+stage (the first outputs, still with Spanish names, are in salidas/).
+
+ONE PROGRAM IS SUBMITTED
+------------------------
+  diffusion.py        one file, analyses A and B as numbered steps
+
+  --step 1   calibration, measurement region, reference region
+  --step 2   I_m(t) and I_r(t) in the fixed regions          (part A)
+  --step 3   C_relative(t) = 1 - I_m/I_r                     (part A)
+  --step 4   C_relative(x) along a strip at >= 3 times       (part B)
+  --step all steps 2, 3 and 4 in a row
+  --test     the synthetic checks only
+
+Guide 2 allows separate programs for A and B or one program with two
+modes; one program with steps was chosen so that both analyses share
+the same calibration and the same reference region.
+
+
+================================================================
+PHASE 1 — SETUP: CALIBRATION AND REGIONS (Rule 1)
+================================================================
+
+--- Prompt 1 ---
+Objective:    Prepare everything the two diffusion analyses need from a
+              video of ink spreading in a Petri dish, before measuring
+              anything.
+Input:        Phone videos filmed from above, 2160x3840 px, about 24
+              fps, in a folder called VIDEOS_DIFFUSION+REF. The inner
+              diameter of the dish is 9.9 cm.
+Method:       Open the video and let me browse frames with the keyboard
+              to choose a working frame. On that frame:
+                1. click the two ends of a known distance, type its
+                   length in cm, and compute s = L_cm / d_pixels;
+                2. drag a rectangle for the MEASUREMENT region, where the
+                   ink will arrive;
+                3. drag a second rectangle for the REFERENCE region, in
+                   clear water, showing the first one so I do not
+                   overlap them.
+              Print I_m, I_r and 1 - I_m/I_r on that frame as a quick
+              check.
+Output:       A setup_<video>.json with the calibration and both regions,
+              and a PNG of the frame with the line and the two
+              rectangles drawn, so I can check them later.
+Constraints:  Python with OpenCV, numpy and matplotlib only. Short and
+              readable; the regions must stay fixed for the whole video.
+Verification: 5 cm over 250 pixels must give s = 0.020 cm/pixel; the
+              guide example I_m = 80, I_r = 100 must give 0.20.
+
+--- Prompt 2 --- [correction]
+What happened: the selection window opened at the full 2160x3840
+resolution and did not fit on the laptop screen, so I could not see the
+bottom of the dish or reach the second end of the diameter.
+Focused correction: scale the window down to fit the screen, but convert
+every click and rectangle back to the coordinates of the original image
+before saving, so nothing measured depends on the window size.
+Verification: the pixel distance printed for the dish diameter must be
+about 1445 px whatever the window size; 9.9 cm / 1444.8 px must give
+0.00685 cm/pixel.
+
+--- Prompt 3 ---
+Objective:    Not having to type the path of the video every time.
+Method:       If no --video argument is given, look for the folder
+              VIDEOS_DIFFUSION+REF next to the script or one or two
+              levels up, list the videos in it with a number, and let me
+              choose by number or paste a path.
+Verification: with the folder in place, Cold.MOV and Warm.mov must
+              appear in the list.
+
+
+================================================================
+PHASE 2 — PART A: CONCENTRATION VERSUS TIME
+================================================================
+
+--- Prompt 4 ---
+Objective:    Mean grayscale intensity in the two fixed regions against
+              time (Guide 2, A.2).
+Input:        The video and setup_<video>.json from step 1.
+Method:       Every dt seconds (default 1 s) convert the frame to
+              grayscale and average it inside the measurement region
+              (I_m) and the reference region (I_r). The time of each
+              sample is frame / fps.
+Output:       intensities_<video>.csv with frame, t_s, I_m, I_r, and a
+              diagnostic plot of both curves with labelled axes and
+              units.
+Constraints:  Do not reselect the regions; read them from the JSON.
+Verification: before reading the video, build a synthetic image with a
+              region of gray 80 and one of gray 100 and check that the
+              function returns exactly 80.000 and 100.000.
+
+--- Prompt 5 --- [FAILED]
+What happened: on Cold.MOV (7237 frames, almost 5 minutes of 4K) step 2
+had not finished after several minutes. It jumps to each sampled frame
+with cap.set(CAP_PROP_POS_FRAMES), and every jump makes the decoder
+start again from the previous keyframe.
+First request: "make it faster". The answer only printed progress more
+often; it was still as slow.
+
+--- Prompt 6 --- [correction]
+What happened: the previous change did not touch the cause; the time is
+spent seeking, not printing.
+Focused correction: read the video sequentially, without cap.set. Use
+grab() on every frame and retrieve() only on the frames that are
+actually sampled, so the others are never decoded into an image.
+Convert each sampled frame to gray once and measure both regions on it.
+Verification: the number of samples must be about duration/dt + 1
+(Cold.MOV: 301.6 s at dt = 1 s gives 302 rows), and the actual sampling
+interval must be printed, since dt is rounded to a whole number of
+frames.
+
+--- Prompt 7 ---
+Objective:    The relative concentration (Guide 2, A.3).
+Method:       Read intensities_<video>.csv and compute
+              C_relative(t) = 1 - I_m(t) / I_r(t). Where I_r <= 0, do not
+              divide: return NaN, warn, and drop that row.
+Output:       relative_concentration_<video>.csv and a plot of C_relative
+              against time, with a note on the figure that this is an
+              intensity-based relative measure, not a concentration in
+              mol/L.
+Verification: (80, 100) must give 0.2000; I_m = I_r must give 0; I_r = 0
+              must give NaN without an error. Also recompute one row of
+              the CSV by hand and print it next to the saved value.
+
+--- Prompt 8 --- [correction]
+What happened: in the first run on Cold.MOV I chose the LAST frame
+(7236) as the working frame, because the ink is easiest to see there.
+The curve then started at C ≈ 0.085 instead of 0, and I could not tell
+whether ink was already in the region or the lighting was just uneven.
+Focused correction: two things. Warn when C(t=0) is far from zero and
+when C decreases with time, which would mean swapped regions. And add an
+optional --subtract-baseline that writes a second column C(t) - C(t=0)
+without touching the original one.
+Verification: on a synthetic curve that starts at 0.05 and rises, the
+corrected column must start at exactly 0 and the original must be
+unchanged.
+
+--- Prompt 9 ---
+Objective:    Know when a run is not trustworthy before using it.
+Method:       At the end of step 2 print warnings if: I_r changes by more
+              than 15 % from start to end (ink in the reference, or the
+              lighting changed); any region goes above 250 or below 5
+              (saturation or underexposure); I_r <= 0 anywhere; I_m does
+              not decrease; or I_r drops almost as much as I_m. Also
+              compare the value measured on the step 1 frame with the
+              quick check saved in step 1.
+Verification: on our cold video the step 2 and step 1 values on the same
+              frame must agree to within rounding.
+
+
+================================================================
+PHASE 3 — CLEAN-UP AFTER THE FIRST REAL RUNS
+================================================================
+
+--- Prompt 10 --- [correction]
+What happened: the output was written to a folder called "salidas" with
+Spanish file names (intensidades_Cold.csv, concentracion_relativa_
+Cold.csv), and running a second video overwrote the files of the first.
+The report and the submission are in English.
+Focused correction: translate every message, file name, column and plot
+label into English, and write each video's output into its own folder
+named after the video: output_diffusion_cold, output_diffusion_hot,
+output_diffusion_reference, or output_diffusion_<name> otherwise.
+Allow --output-dir to override it.
+Verification: add a test of the naming rule: cold_water.mp4 ->
+output_diffusion_cold, hot_water.mov -> output_diffusion_hot,
+diffusion_reference.mp4 -> output_diffusion_reference, "My Test 02.mp4"
+-> output_diffusion_my_test_02.
+
+--- Prompt 11 --- [correction]
+What happened: our hot-water video is called Warm.mov, not "hot", so
+it fell through to the generic rule. That works for Warm.mov, but the
+trimmed Warm_cut.mov then went to a different folder,
+output_diffusion_warm_cut, while Cold_cut.MOV went into
+output_diffusion_cold next to Cold.MOV.
+Focused correction: add "warm" as a keyword with its own folder,
+output_diffusion_warm, so both versions of the same run share a folder,
+as the cold ones do.
+
+--- Prompt 12 --- [correction]
+What happened: pressing "Run Python File" in VS Code failed with
+"ModuleNotFoundError: No module named 'cv2'", because VS Code was using
+a different interpreter, and when it did run, the output appeared in
+whatever folder the terminal happened to be in.
+Focused correction: at start-up, install opencv-python, numpy and
+matplotlib with the current interpreter if they are missing, and always
+work from the folder of the script.
+
+--- Prompt 13 --- [correction]
+What happened: step 3 saves the figure but nothing appears on screen,
+because matplotlib is set to the Agg backend so that the analysis does
+not open extra windows.
+Focused correction: keep Agg for saving, but at the end of step 3 open
+the saved PNG in a window with the first GUI backend that works (macosx,
+Qt, Tk). Add --no-show to skip it.
+
+
+================================================================
+PHASE 4 — PART B: CONCENTRATION VERSUS POSITION
+================================================================
+
+--- Prompt 14 --- [FAILED]
+"Now plot the concentration along a line across the ink at three
+times."
+Result: it drew a one-pixel-wide line and plotted the raw intensity
+along it. The curve was dominated by pixel noise, the axis was in
+pixels, there was no reference, and the three times were hard-coded.
+None of the requirements of Guide 2 part B was met.
+
+--- Prompt 15 ---
+Objective:    Relative concentration against position at three or more
+              times (Guide 2, B.1–B.5), as step 4 of the same program.
+Input:        The video, setup_<video>.json (scale s and reference
+              region), and the times I choose.
+Method:       B.1 Let me choose at least three times by browsing the
+                  video with the same keys as step 1, ENTER to add,
+                  BACKSPACE to undo, F to finish.
+              B.2 Let me drag ONE narrow rectangle (the strip) across
+                  the ink, on the last chosen time, and reuse it for all
+                  the times.
+              B.3 Average the strip across its SHORT dimension, so there
+                  is one value per pixel along its length. Decide the
+                  orientation from its shape.
+              B.4 C_relative(x) = 1 - I(x) / I_reference, with the
+                  reference measured in the same frame, not at t = 0.
+              B.5 Position = pixel index × s, in cm; one curve per time
+                  on the same axes.
+Output:       profiles_<video>.csv (position_cm and one column per
+              time), profiles_<video>.png with labelled axes and a
+              legend, a PNG of the strip on the frame, and a JSON with
+              everything needed to reproduce the profiles.
+Constraints:  Read only the chosen frames and in one sequential pass,
+              as in step 2. Refuse to continue if fewer than three valid
+              times are given, or if step 1 was run without calibration.
+Verification: a synthetic strip of gray 80 with reference 100 must give
+              0.2000 at every point; the profile must have exactly one
+              point per pixel of strip length; and 1449 px × 0.006829
+              cm/px must give about 9.9 cm (the dish diameter).
+
+--- Prompt 16 --- [correction]
+What happened: choosing the three times by browsing a 7000-frame video
+is slow and I could not repeat exactly the same times later.
+Focused correction: add --times T1 T2 T3 in seconds, which skips the
+window. Convert each time to frame = round(t × fps), reject times
+outside the video and times that fall on the same frame, and check the
+time axis (frame = round(t·fps), 0 <= t <= duration) before writing any
+file.
+
+--- Prompt 17 --- [correction]
+What happened: I did not know which times to choose. I asked for a
+suggestion, and the first version proposed t = 0, 1 and 2 s, because
+C_relative jumps at the injection and briefly crosses every level in the
+first second.
+Focused correction: suggest the times at which C_relative reaches about
+25, 50 and 90 % of its total rise, but count a level as reached only
+when the curve stays above it from then on. Print the suggestion in the
+terminal only; never apply it on its own.
+
+--- Prompt 18 ---
+Objective:    Profiles that can be read and compared.
+Method:       --smooth N: moving average of N pixels applied to the
+              FIGURE only; the CSV always keeps the raw values.
+              --origin-center: put x = 0 at the maximum of the earliest
+              profile (the drop centre) instead of at the start of the
+              strip. Save each chosen frame as a PNG with its time
+              written on it.
+Verification: the position axis must still cover exactly strip length
+              × s whichever origin is used.
+
+--- Prompt 19 ---
+Objective:    A physical sanity check on the profiles.
+Method:       For each time, print the maximum of C_relative, where it
+              is, and the width at half maximum in cm. Warn if the width
+              does not increase with time, which would mean the strip
+              does not cross the ink or the times are too close.
+Output:       A table in the terminal: frame, t, I_reference, points,
+              C max, position, FWHM.
+
+--- Prompt 20 ---
+Objective:    Run part A and part B without stopping in between.
+Method:       --step all runs steps 2, 3 and 4 in a row with the step 1
+              configuration, without opening the step 3 window so the
+              chain is not interrupted. --test runs only the synthetic
+              checks.
+
+
+================================================================
+PHASE 5 — THE TRIMMED VIDEOS AND VERIFICATION (Guide 2 §5)
+================================================================
+
+--- Prompt 21 ---
+Objective:    Analyse the trimmed videos Cold_cut.MOV (292 s) and
+              Warm_cut.MOV (164 s), the trimmed versions of the two
+              recordings.
+Method:       Step 1 on the first frame of each, calibrated on the 9.9 cm
+              inner diameter of the dish; step all with dt = 1 s and
+              --times 8 85 190 (cold) and 8 45 150 (hot).
+Verification: the program's own checks must pass on both, and the two
+              scale factors must be close: 0.006852 cm/px (cold) and
+              0.006722 cm/px (hot), 2 % apart, which says the phone
+              moved slightly between runs.
+
+--- Prompt 22 ---
+Objective:    Check calculations independently of the code (Guide 2
+              §5.4).
+Method:       Recompute by hand from the saved files and compare with
+              what the program wrote.
+Result:       All agreed.
+                - Scale, cold: 9.9 cm / 1444.8 px = 0.006852 cm/px,
+                  as in setup_Cold_cut.json.
+                - C_relative, cold, t = 0: 1 - 180.55 / 189.47 = 0.0471,
+                  as in relative_concentration_Cold_cut.csv.
+                - Strip, cold: 466 px × 0.006852 = 3.19 cm, as printed.
+                - --test prints OK for every check, including the guide
+                  examples 0.20 and 0.020 cm/pixel.
+              No reference video (diffusion_reference.mp4) was in our
+              folder, so the instructor's reference results could not
+              be compared here.
+
+--- Prompt 23 ---
+Objective:    The laboratory report.
+Input:        The lab script, the example reports from previous years,
+              and the CSV and JSON files saved by the program for
+              Cold_cut and Warm_cut.
+Method:       Same structure as the example reports. Make two figures
+              for the report from the saved CSVs: C_relative against
+              time for both runs on one plot, and the three profiles of
+              each run. From the profiles compute the width at half
+              plateau and the variance after subtracting the clear-water
+              baseline, and from the variance an effective coefficient
+              D_eff = Δσ² / 2Δt to compare with the molecular value;
+              fit the slope of C_relative(t) for t > 5 s.
+Output:       Abstract, introduction, methods, the two figures, a table
+              of the measured quantities for cold and hot, discussion,
+              limitations and conclusions.
+Constraints:  Use only numbers produced from our files. Invent nothing;
+              ask instead.
+Result:       It asked whether the water temperatures had been recorded.
+              They had not, so the report compares the hot/cold ratio
+              with Stokes–Einstein for a range of temperatures and says
+              the temperatures were not measured.
+
+================================================================
+END OF PROMPT HISTORY
+================================================================

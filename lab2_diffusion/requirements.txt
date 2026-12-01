@@ -1,0 +1,6 @@
+# Laboratory 2 - Diffusion, ink in water
+# Python 3.9 or newer.
+
+opencv-python>=4.8
+numpy>=1.24
+matplotlib>=3.7
