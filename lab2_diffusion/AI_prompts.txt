@@ -361,5 +361,29 @@ Result:       It asked whether the water temperatures had been recorded.
               the temperatures were not measured.
 
 ================================================================
+PHASE 6 — SUBMISSION AND GITHUB (Guide 2 §6)
+================================================================
+
+--- Prompt 24 ---
+Objective:    Prepare everything the guide asks to submit and publish
+              the final code on GitHub.
+Input:        The final diffusion.py, requirements.txt,
+              README.md, this prompt history and the report, and my
+              existing repository transport-phenomena (GitHub Desktop).
+Method:       Check this prompt history against the code and the
+              report and fix anything inconsistent. Export the report
+              to PDF from Word so the fonts are the same as in the
+              .docx. Put the code in its own folder of the repository,
+              lab2_diffusion/, separate from Lab 1. Do not upload the
+              videos: add them to .gitignore. Commit only the new
+              files, leave my older uncommitted work untouched, and
+              push to main.
+Output:       One delivery folder with the report PDF, this file and
+              a ZIP of the code; the repository link for the report.
+Verification: the ZIP and the repository must contain the same
+              files, and the program must still pass --test when
+              run from the unzipped copy, outside my working folder.
+
+================================================================
 END OF PROMPT HISTORY
 ================================================================
