@@ -114,9 +114,10 @@ frame number / nominal fps is not the real time.
 Focused correction: read the true timestamp of every frame instead of
 computing it from the nominal rate, and print how much the nominal rate
 would have distorted the time steps and the velocities.
-Verification: on our water video the program must report the distortion
-explicitly — it reported up to 15 %, which is far larger than any other
-error in the experiment.
+Verification: the program must report the distortion explicitly. On our
+videos it reported up to 15 % on single time steps for glycerol and oil
+(nominal interval 0.170 s, true ones 0.167–0.200 s) and 48 % on one step
+in water; the fitted terminal velocity moves much less, 0.02 % and 3 %.
 
 --- Prompt 7 --- [correction]
 What happened: the program crashes near the end of a trimmed video; the
