@@ -387,3 +387,21 @@ Verification: the ZIP and the repository must contain the same
 ================================================================
 END OF PROMPT HISTORY
 ================================================================
+
+================================================================
+AI USE DECLARATION
+================================================================
+
+Two AI tools were used in this laboratory:
+
+- GitHub Copilot (in VS Code): used for the formulation of the
+  Python code (diffusion.py).
+- Claude (Anthropic): used to improve the English wording of the
+  report, to help develop the code, and to search for the
+  literature. The prompt history above is the record of this use.
+
+The conclusions of the report were written by the authors, and the
+data and results reported come from the code.
+
+Authors: Qide Zhengzhao, Laura López del Águila
+================================================================

@@ -1,5 +1,5 @@
 ================================================================
-FULL AI PROMPT HISTORY — LABORATORY 1: STOKES DRAG, RISING BUBBLES
+FULL AI PROMPT HISTORY. LABORATORY 1: STOKES DRAG, RISING BUBBLES
 Transport Phenomena in Biomedical Engineering (C2.257.15547)
 Qide Zhengzhao, Laura López del Águila
 ================================================================
@@ -7,9 +7,9 @@ Qide Zhengzhao, Laura López del Águila
 FORMAT
 ------
 Prompts are listed in chronological order, including the attempts that
-failed and the corrections that followed, as required by Guide 2 §2.
-Each new request states the six elements of Guide 2 §1 — Objective,
-Input, Method, Output, Constraints, Verification. Corrections follow
+failed and the corrections that followed, as required by Guide 2.
+Each new request states the six elements of Guide 2 (Objective,
+Input, Method, Output, Constraints, Verification). Corrections follow
 Rule 2 and state what actually happened before asking for a focused
 fix. Entries marked [FAILED] did not produce a usable result and are
 kept because the correction that followed depends on them.
@@ -18,7 +18,7 @@ NOTE ON THIS FILE
 -----------------
 This history is a reconstruction. The prompts were not saved verbatim
 while the code was being written, so the wording below is approximate;
-the sequence, the content and the failures are not — they are rebuilt
+the sequence, the content and the failures are not, they are rebuilt
 from the development history of the two programs and from the errors
 that were actually hit.
 
@@ -34,7 +34,7 @@ be submitted.
 The water file existed because the Stokes route cannot work in water. Substituting
 the Stokes velocity into Re = rho·v·2R/mu eliminates the velocity and
 leaves a condition on the bubble alone, R < (9·mu²/4·rho²·g)^(1/3),
-which for water is about 0.06 mm — a bubble 0.12 mm across, neither
+which for water is about 0.06 mm, a bubble 0.12 mm across, neither
 producible with a syringe nor resolvable on the video. Prompt 21 is
 where this was accepted and a second program was requested; prompt 31
 folded it back in as a second route of the same file.
@@ -513,4 +513,22 @@ Verification: the ZIP and the repository must contain the same
 
 ================================================================
 END OF PROMPT HISTORY
+================================================================
+
+================================================================
+AI USE DECLARATION
+================================================================
+
+Two AI tools were used in this laboratory:
+
+- GitHub Copilot (in VS Code): used for the formulation of the
+  Python code (rising_bubbles_v3.py).
+- Claude (Anthropic): used to improve the English wording of the
+  report, to help develop the code, and to search for the
+  literature. The prompt history above is the record of this use.
+
+The conclusions of the report were written by the authors, and the
+data and results reported come from the code.
+
+Authors: Qide Zhengzhao, Laura López del Águila
 ================================================================
